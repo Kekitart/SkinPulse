@@ -6,7 +6,7 @@ struct KeychainStore: Sendable {
 
     func save(_ secret: String, account: String) throws {
         let data = Data(secret.utf8)
-        var query = baseQuery(account: account)
+        let query = baseQuery(account: account)
         let attributes: [String: Any] = [
             kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock
