@@ -72,6 +72,17 @@ struct SettingsView: View {
                 Text("Только при росте больше 10% за 24 часа. Одно уведомление на портфель за 60 минут; повторный сигнал возможен после нового пересечения порога. Доставка зависит от разрешения и фоновых запусков iOS.")
             }
 
+            Section {
+                Toggle("Liquid Glass", isOn: Binding(
+                    get: { model.liquidGlassEnabled },
+                    set: { model.setLiquidGlassEnabled($0) }
+                ))
+            } header: {
+                Text("Экспериментальный вид")
+            } footer: {
+                Text("Включает стеклянные материалы во всём приложении и виджете. На iOS 26 и новее используется нативный Liquid Glass, на более ранних версиях — совместимый material-эффект. После переключения виджет обновляется автоматически.")
+            }
+
             Section("Как добавить виджет") {
                 Label("Вернитесь на Home Screen и удерживайте свободное место.", systemImage: "1.circle")
                 Label("Нажмите «+», найдите SkinPulse и выберите размер.", systemImage: "2.circle")
@@ -91,7 +102,8 @@ struct SettingsView: View {
         }
         .navigationTitle("Настройки")
         .scrollContentBackground(.hidden)
-        .background(Color(hex: 0x080D16))
+        .listRowBackground(SkinPulseFormRowBackground())
+        .background(SkinPulseSceneBackground())
         .task { await model.refreshNotificationPermission() }
         .alert("Keychain", isPresented: Binding(
             get: { message != nil }, set: { if !$0 { message = nil } }

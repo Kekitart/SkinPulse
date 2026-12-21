@@ -147,12 +147,21 @@ def main() -> None:
         assert required in notifications_source, f"Missing notification implementation: {required}"
     coordinator_source = (ROOT / "Shared/RefreshCoordinator.swift").read_text(encoding="utf-8")
     assert "await GrowthNotificationService.shared.evaluateAfterRefresh" in coordinator_source
-    chart_source = (ROOT / "SkinPulse/Views/PortfolioChartView.swift").read_text(encoding="utf-8")
+    chart_source = (ROOT / "Shared/PortfolioChartView.swift").read_text(encoding="utf-8")
     assert "import Charts" in chart_source
     assert "case day" in chart_source and "case week" in chart_source
-    assert "@AppStorage(\"SkinPulse.selectedChartPeriod\")" in (ROOT / "SkinPulse/Views/Components.swift").read_text(encoding="utf-8")
+    assert "yStart: .value" in chart_source and ".clipped()" in chart_source
+    assert '₽' in chart_source
+    components_source = (ROOT / "SkinPulse/Views/Components.swift").read_text(encoding="utf-8")
+    assert "AppearanceSettings.chartPeriodKey" in components_source
     widget_views = (ROOT / "SkinPulseWidget/WidgetViews.swift").read_text(encoding="utf-8")
-    assert "import Charts" not in widget_views and "SparklineView(" not in widget_views, "Widget must not display charts"
+    assert "PortfolioHistoryChart(" in widget_views and "SparklineView(" not in widget_views
+    assert "AppearanceSettings.chartPeriodKey" in widget_views
+    theme_source = (ROOT / "Shared/Theme.swift").read_text(encoding="utf-8")
+    assert "#available(iOS 26.0, *)" in theme_source and "glassEffect(" in theme_source
+    settings_source = (ROOT / "SkinPulse/Views/SettingsView.swift").read_text(encoding="utf-8")
+    assert 'Toggle("Liquid Glass"' in settings_source
+    assert (ROOT / "Shared/AppearanceSettings.swift").is_file()
     assert (ROOT / "CHANGELOG.md").is_file()
     assert "1.01b" in (ROOT / "README.md").read_text(encoding="utf-8")
     assert "Проверенная целевая конфигурация" not in all_source

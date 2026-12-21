@@ -73,15 +73,27 @@ private struct MediumWidget: View {
 }
 
 private struct LargeWidget: View {
+    @AppStorage(AppearanceSettings.chartPeriodKey, store: AppearanceSettings.shared.defaults) private var chartPeriod: ChartPeriod = .day
     let portfolio: Portfolio
     let cache: CachedPortfolio?
     let refreshing: Bool
 
+    private var history: [ValuationPoint] { cache?.history ?? [] }
+    private var referenceDate: Date {
+        cache?.priceObservedAt
+            ?? cache?.lastSuccessfulUpdate
+            ?? history.map(\.date).max()
+            ?? Date()
+    }
+    private var chartChange: ChangeValue? {
+        chartPeriod == .day ? cache?.change24H : cache?.change7D
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             WidgetHeader(portfolio: portfolio, refreshing: refreshing, compact: false)
             Text(MoneyFormatter.compact(minor: cache?.valueMinor, currency: cache?.currency ?? portfolio.currency))
-                .font(.system(size: 41, weight: .bold, design: .rounded))
+                .font(.system(size: 36, weight: .bold, design: .rounded))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             HStack(spacing: 28) {
@@ -90,20 +102,29 @@ private struct LargeWidget: View {
                 Spacer()
             }
             if let holdings = cache?.holdings, !holdings.isEmpty {
-                VStack(spacing: 6) {
+                VStack(spacing: 3) {
                     ForEach(Array(holdings.prefix(3))) { holding in
                         HStack(spacing: 8) {
                             Text(holding.marketHashName)
-                                .font(.caption)
+                                .font(.caption2)
                                 .lineLimit(1)
                             Spacer(minLength: 4)
                             Text("×\(holding.quantity)")
-                                .font(.caption.bold())
+                                .font(.caption2.bold())
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
             }
+            PortfolioHistoryChart(
+                history: history,
+                referenceDate: referenceDate,
+                period: chartPeriod,
+                color: PerformanceTone(chartChange?.percentage).color,
+                height: 112
+            )
+            .id(portfolio.id)
+            .accessibilityLabel("График стоимости за \(chartPeriod.shortTitle)")
             Spacer(minLength: 0)
             HStack {
                 UpdateFooter(cache: cache, compact: false)
@@ -116,6 +137,7 @@ private struct LargeWidget: View {
 }
 
 private struct WidgetHeader: View {
+    @Environment(\.skinPulseLiquidGlass) private var liquidGlassEnabled
     let portfolio: Portfolio
     let refreshing: Bool
     let compact: Bool
@@ -147,6 +169,7 @@ private struct WidgetHeader: View {
                 .frame(width: 30, height: 30)
                 .background(.white.opacity(0.08), in: Circle())
                 .overlay(Circle().stroke(.white.opacity(0.12), lineWidth: 0.7))
+                .skinPulseNativeGlass(enabled: liquidGlassEnabled, cornerRadius: 15)
             }
             .buttonStyle(.plain)
             .disabled(refreshing)
@@ -167,6 +190,7 @@ private struct PortfolioNavigation: View {
 }
 
 private struct NavigationButton: View {
+    @Environment(\.skinPulseLiquidGlass) private var liquidGlassEnabled
     let systemImage: String
     let direction: Int
     let portfolio: Portfolio
@@ -177,6 +201,7 @@ private struct NavigationButton: View {
                 .font(.caption.bold())
                 .frame(width: 29, height: 27)
                 .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
+                .skinPulseNativeGlass(enabled: liquidGlassEnabled, cornerRadius: 9)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(direction < 0 ? "Предыдущий портфель" : "Следующий портфель")

@@ -9,7 +9,7 @@ struct RootView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color(hex: 0x080D16).ignoresSafeArea()
+                SkinPulseSceneBackground()
                 ScrollView {
                     LazyVStack(spacing: 18) {
                         if let selected = model.state.selectedPortfolio {
@@ -72,6 +72,7 @@ struct RootView: View {
             .task { await model.refreshSelected(manual: false) }
             .onOpenURL { model.select(url: $0) }
         }
+        .environment(\.skinPulseLiquidGlass, model.liquidGlassEnabled)
     }
 
     private var portfolioList: some View {
@@ -114,7 +115,7 @@ struct RootView: View {
         }
         .padding(28)
         .frame(maxWidth: .infinity)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 24))
+        .skinPulseGlassCard(cornerRadius: 24, baseOpacity: 0.04)
         .padding(.top, 40)
     }
 
@@ -128,6 +129,6 @@ struct RootView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18))
+        .skinPulseGlassCard()
     }
 }

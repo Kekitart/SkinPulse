@@ -1,5 +1,105 @@
 import SwiftUI
 
+private struct SkinPulseLiquidGlassKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var skinPulseLiquidGlass: Bool {
+        get { self[SkinPulseLiquidGlassKey.self] }
+        set { self[SkinPulseLiquidGlassKey.self] = newValue }
+    }
+}
+
+struct SkinPulseSceneBackground: View {
+    @Environment(\.skinPulseLiquidGlass) private var liquidGlassEnabled
+
+    var body: some View {
+        ZStack {
+            Color(hex: 0x080D16)
+            if liquidGlassEnabled {
+                Circle()
+                    .fill(Color(hex: 0x285D75).opacity(0.24))
+                    .frame(width: 320, height: 320)
+                    .blur(radius: 80)
+                    .offset(x: 130, y: -260)
+                Circle()
+                    .fill(Color(hex: 0x5DE4A8).opacity(0.08))
+                    .frame(width: 260, height: 260)
+                    .blur(radius: 75)
+                    .offset(x: -150, y: 280)
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
+
+struct SkinPulseGlassCard: ViewModifier {
+    @Environment(\.skinPulseLiquidGlass) private var liquidGlassEnabled
+    let cornerRadius: CGFloat
+    let baseOpacity: Double
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        if liquidGlassEnabled {
+            if #available(iOS 26.0, *) {
+                content
+                    .background(.ultraThinMaterial, in: shape)
+                    .glassEffect(.regular, in: shape)
+                    .overlay(shape.stroke(.white.opacity(0.20), lineWidth: 0.7))
+            } else {
+                content
+                    .background(.ultraThinMaterial, in: shape)
+                    .overlay(shape.stroke(.white.opacity(0.16), lineWidth: 0.7))
+            }
+        } else {
+            content.background(Color.white.opacity(baseOpacity), in: shape)
+        }
+    }
+}
+
+struct SkinPulseNativeGlass: ViewModifier {
+    let enabled: Bool
+    let cornerRadius: CGFloat
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), enabled {
+            content.glassEffect(
+                .regular,
+                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            )
+        } else {
+            content
+        }
+    }
+}
+
+struct SkinPulseFormRowBackground: View {
+    @Environment(\.skinPulseLiquidGlass) private var liquidGlassEnabled
+
+    var body: some View {
+        if liquidGlassEnabled {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(.ultraThinMaterial)
+                .padding(2)
+        } else {
+            Color.white.opacity(0.025)
+        }
+    }
+}
+
+extension View {
+    func skinPulseGlassCard(cornerRadius: CGFloat = 18, baseOpacity: Double = 0.035) -> some View {
+        modifier(SkinPulseGlassCard(cornerRadius: cornerRadius, baseOpacity: baseOpacity))
+    }
+
+    func skinPulseNativeGlass(enabled: Bool, cornerRadius: CGFloat = 28) -> some View {
+        modifier(SkinPulseNativeGlass(enabled: enabled, cornerRadius: cornerRadius))
+    }
+}
+
 enum PerformanceTone: Equatable {
     case positive
     case negative
@@ -29,9 +129,16 @@ enum PerformanceTone: Equatable {
 
 struct PremiumBackground: View {
     let tone: PerformanceTone
+    let liquidGlassEnabled: Bool
 
-    init(change: Double?) { tone = PerformanceTone(change) }
-    init(tone: PerformanceTone) { self.tone = tone }
+    init(change: Double?, liquidGlassEnabled: Bool = false) {
+        tone = PerformanceTone(change)
+        self.liquidGlassEnabled = liquidGlassEnabled
+    }
+    init(tone: PerformanceTone, liquidGlassEnabled: Bool = false) {
+        self.tone = tone
+        self.liquidGlassEnabled = liquidGlassEnabled
+    }
 
     var body: some View {
         ZStack {
@@ -50,6 +157,11 @@ struct PremiumBackground: View {
                 .frame(width: 170, height: 170)
                 .blur(radius: 55)
                 .offset(x: -120, y: 120)
+            if liquidGlassEnabled {
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .opacity(0.38)
+            }
             RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .stroke(
                     LinearGradient(
@@ -61,6 +173,7 @@ struct PremiumBackground: View {
                 )
                 .padding(0.5)
         }
+        .skinPulseNativeGlass(enabled: liquidGlassEnabled)
     }
 }
 

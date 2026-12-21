@@ -10,6 +10,7 @@ final class AppModel: ObservableObject {
     @Published var isRefreshing = false
     @Published var errorMessage: String?
     @Published private(set) var notificationAuthorization: UNAuthorizationStatus = .notDetermined
+    @Published private(set) var liquidGlassEnabled: Bool
 
     private let store: SharedStore
     private let keychain: KeychainStore
@@ -19,6 +20,13 @@ final class AppModel: ObservableObject {
         self.store = store
         self.keychain = keychain
         state = store.load()
+        liquidGlassEnabled = store.appearance.liquidGlassEnabled
+    }
+
+    func setLiquidGlassEnabled(_ enabled: Bool) {
+        store.setLiquidGlassEnabled(enabled)
+        liquidGlassEnabled = enabled
+        WidgetCenter.shared.reloadTimelines(ofKind: AppConfiguration.widgetKind)
     }
 
     func reload() {

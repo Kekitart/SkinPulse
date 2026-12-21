@@ -1,10 +1,12 @@
 import SwiftUI
+import WidgetKit
 
 struct HeroPortfolioCard: View {
+    @Environment(\.skinPulseLiquidGlass) private var liquidGlassEnabled
     let portfolio: Portfolio
     let cache: CachedPortfolio?
     let isRefreshing: Bool
-    @AppStorage("SkinPulse.selectedChartPeriod") private var chartPeriod: ChartPeriod = .day
+    @AppStorage(AppearanceSettings.chartPeriodKey, store: AppearanceSettings.shared.defaults) private var chartPeriod: ChartPeriod = .day
 
     var body: some View {
         let tone = PerformanceTone(cache?.change24H?.percentage)
@@ -67,8 +69,11 @@ struct HeroPortfolioCard: View {
         }
         .padding(22)
         .frame(maxWidth: .infinity, minHeight: 390, alignment: .leading)
-        .background(PremiumBackground(tone: tone))
+        .background(PremiumBackground(tone: tone, liquidGlassEnabled: liquidGlassEnabled))
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .onChange(of: chartPeriod) { _, _ in
+            WidgetCenter.shared.reloadTimelines(ofKind: AppConfiguration.widgetKind)
+        }
     }
 
     @ViewBuilder
@@ -119,6 +124,6 @@ struct PortfolioRow: View {
             if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
         }
         .padding()
-        .background(selected ? Color.white.opacity(0.075) : Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18))
+        .skinPulseGlassCard(cornerRadius: 18, baseOpacity: selected ? 0.075 : 0.035)
     }
 }

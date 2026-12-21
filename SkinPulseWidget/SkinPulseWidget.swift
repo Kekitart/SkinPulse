@@ -6,8 +6,9 @@ struct PortfolioWidgetEntry: TimelineEntry {
     let portfolio: Portfolio?
     let cache: CachedPortfolio?
     let isRefreshing: Bool
+    let liquidGlassEnabled: Bool
 
-    static let empty = PortfolioWidgetEntry(date: Date(), portfolio: nil, cache: nil, isRefreshing: false)
+    static let empty = PortfolioWidgetEntry(date: Date(), portfolio: nil, cache: nil, isRefreshing: false, liquidGlassEnabled: false)
 }
 
 struct PortfolioTimelineProvider: TimelineProvider {
@@ -33,12 +34,16 @@ struct PortfolioTimelineProvider: TimelineProvider {
 
     private func currentEntry() -> Entry {
         let state = SharedStore.shared.load()
-        guard let portfolio = state.selectedPortfolio else { return PortfolioWidgetEntry(date: Date(), portfolio: nil, cache: nil, isRefreshing: false) }
+        let liquidGlassEnabled = SharedStore.shared.appearance.liquidGlassEnabled
+        guard let portfolio = state.selectedPortfolio else {
+            return PortfolioWidgetEntry(date: Date(), portfolio: nil, cache: nil, isRefreshing: false, liquidGlassEnabled: liquidGlassEnabled)
+        }
         return PortfolioWidgetEntry(
             date: Date(),
             portfolio: portfolio,
             cache: state.cache(for: portfolio.id),
-            isRefreshing: state.isRefreshing(portfolio.id)
+            isRefreshing: state.isRefreshing(portfolio.id),
+            liquidGlassEnabled: liquidGlassEnabled
         )
     }
 }
@@ -54,8 +59,9 @@ struct SkinPulsePortfolioWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: AppConfiguration.widgetKind, provider: PortfolioTimelineProvider()) { entry in
             PortfolioWidgetEntryView(entry: entry)
+                .environment(\.skinPulseLiquidGlass, entry.liquidGlassEnabled)
                 .containerBackground(for: .widget) {
-                    PremiumBackground(change: entry.cache?.change24H?.percentage)
+                    PremiumBackground(change: entry.cache?.change24H?.percentage, liquidGlassEnabled: entry.liquidGlassEnabled)
                 }
                 .widgetURL(entry.portfolio.map { URL(string: "skinpulse://portfolio/\($0.id.uuidString)") } ?? URL(string: "skinpulse://portfolio")!)
         }

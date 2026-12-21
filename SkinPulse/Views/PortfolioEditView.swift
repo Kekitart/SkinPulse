@@ -104,7 +104,8 @@ struct PortfolioEditView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Color(hex: 0x080D16))
+            .listRowBackground(SkinPulseFormRowBackground())
+            .background(SkinPulseSceneBackground())
             .navigationTitle(existing == nil ? "Новый портфель" : "Настройка")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

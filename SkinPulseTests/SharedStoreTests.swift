@@ -70,4 +70,18 @@ final class SharedStoreTests: XCTestCase {
         XCTAssertTrue(restored.notificationSettings(for: second.id).isEnabled)
         XCTAssertNil(restored.notificationSettings(for: second.id).lastNotificationAt)
     }
+
+    func testAppearanceSettingsPersistForAppAndWidget() {
+        let store = SharedStore(suiteName: suiteName)
+        XCTAssertFalse(store.appearance.liquidGlassEnabled)
+        XCTAssertEqual(store.appearance.chartPeriod, .day)
+
+        store.setLiquidGlassEnabled(true)
+        var appearance = store.appearance
+        appearance.chartPeriod = .week
+
+        let restored = SharedStore(suiteName: suiteName)
+        XCTAssertTrue(restored.appearance.liquidGlassEnabled)
+        XCTAssertEqual(restored.appearance.chartPeriod, .week)
+    }
 }

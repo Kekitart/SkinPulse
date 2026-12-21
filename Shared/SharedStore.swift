@@ -17,6 +17,17 @@ final class SharedStore: @unchecked Sendable {
         decoder.dateDecodingStrategy = .iso8601
     }
 
+    var appearance: AppearanceSettings {
+        AppearanceSettings(defaults: defaults)
+    }
+
+    func setLiquidGlassEnabled(_ enabled: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        var settings = AppearanceSettings(defaults: defaults)
+        settings.liquidGlassEnabled = enabled
+    }
+
     func load() -> SharedState {
         lock.lock()
         defer { lock.unlock() }
