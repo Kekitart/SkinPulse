@@ -105,7 +105,8 @@ final class GrowthNotificationTests: XCTestCase {
     }
 
     func testMissingAndNonFiniteHistoryNeverNotifies() {
-        for percentage in [nil, .nan, .infinity] {
+        let percentages: [Double?] = [nil, .nan, .infinity]
+        for percentage in percentages {
             let result = GrowthNotificationEvaluator.evaluate(
                 PortfolioNotificationSettings(),
                 percentage: percentage,

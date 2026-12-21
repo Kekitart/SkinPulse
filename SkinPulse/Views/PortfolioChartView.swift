@@ -74,7 +74,7 @@ struct PortfolioHistoryChart: View {
                     AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
                         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 4]))
                             .foregroundStyle(.white.opacity(0.08))
-                        AxisValueLabel(format: .number.precision(.fractionLength(0)))
+                        AxisValueLabel(format: FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0)))
                             .foregroundStyle(.secondary)
                     }
                 }
