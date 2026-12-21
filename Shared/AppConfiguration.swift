@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppConfiguration {
-    static let fallbackAppGroup = "group.com.example.SkinPulse"
+    static let fallbackAppGroup = "group.81c139ae9a27a7f8.1"
     static let widgetKind = "SkinPulsePortfolioWidget"
     static let automaticRefreshInterval: TimeInterval = 30 * 60
     static let automaticMinimumFetchInterval: TimeInterval = 15 * 60
