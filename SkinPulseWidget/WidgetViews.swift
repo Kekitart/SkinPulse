@@ -214,6 +214,6 @@ private struct UpdateFooter: View {
         if cache?.valueMinor == nil, cache?.lastError != nil { return "Ошибка загрузки" }
         guard let updated = cache?.lastSuccessfulUpdate else { return "Нет данных" }
         let prefix = cache?.isStale() == true ? "Устарело · " : ""
-        return prefix + "Обновлено " + updated.formatted(date: .omitted, time: .short)
+        return prefix + "Обновлено " + updated.formatted(date: .omitted, time: .shortened)
     }
 }
