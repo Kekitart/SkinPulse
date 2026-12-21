@@ -1,0 +1,74 @@
+name: Build unsigned SkinPulse IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unsigned-ipa:
+    name: Unsigned iPhone IPA
+    runs-on: xcode-27
+    timeout-minutes: 30
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v6
+
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Build unsigned Release IPA
+        run: |
+          set -euo pipefail
+          project="SkinPulse.xcodeproj"
+          if [[ ! -d "$project" && -d "SkinPulse/SkinPulse.xcodeproj" ]]; then
+            project="SkinPulse/SkinPulse.xcodeproj"
+          fi
+          if [[ ! -d "$project" ]]; then
+            echo "SkinPulse.xcodeproj not found."
+            exit 2
+          fi
+
+          derived="$RUNNER_TEMP/DerivedData-unsigned"
+          xcodebuild \
+            -project "$project" \
+            -scheme SkinPulse \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$derived" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build 2>&1 | tee "$RUNNER_TEMP/SkinPulse-unsigned-build.log"
+
+          app="$derived/Build/Products/Release-iphoneos/SkinPulse.app"
+          test -d "$app"
+          test -d "$app/PlugIns/SkinPulseWidget.appex"
+
+          mkdir -p "$RUNNER_TEMP/IPA/Payload"
+          cp -R "$app" "$RUNNER_TEMP/IPA/Payload/"
+          cd "$RUNNER_TEMP/IPA"
+          /usr/bin/zip -qry "$RUNNER_TEMP/SkinPulse-unsigned.ipa" Payload
+
+      - name: Save unsigned IPA
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: SkinPulse-unsigned-iOS
+          path: ${{ runner.temp }}/SkinPulse-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Save failed build log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: SkinPulse-unsigned-build-log
+          path: ${{ runner.temp }}/SkinPulse-unsigned-build.log
+          if-no-files-found: warn
+          retention-days: 7
