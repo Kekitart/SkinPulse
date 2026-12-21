@@ -87,7 +87,10 @@ def main() -> None:
     widget_info = read_plist("SkinPulseWidget/Info.plist")
     for info in (app_info, widget_info):
         assert info["SkinPulseAppGroup"] == "$(APP_GROUP_ID)"
-        assert info["SkinPulseKeychainAccessGroup"] == "$(AppIdentifierPrefix)$(KEYCHAIN_ACCESS_GROUP)"
+        assert info["SkinPulseKeychainAccessGroup"] == "$(APP_GROUP_ID)"
+        assert info["SkinPulseReleaseLabel"] == "1.01b"
+        assert info["CFBundleShortVersionString"] == "1.01"
+        assert info["CFBundleVersion"] == "101"
     assert app_info["CFBundleURLTypes"][0]["CFBundleURLSchemes"] == ["skinpulse"]
     assert widget_info["NSExtension"]["NSExtensionPointIdentifier"] == "com.apple.widgetkit-extension"
 
@@ -95,14 +98,20 @@ def main() -> None:
     for relative in ("SkinPulse/SkinPulse.entitlements", "SkinPulseWidget/SkinPulseWidget.entitlements"):
         entitlements = read_plist(relative)
         assert entitlements["com.apple.security.application-groups"] == ["$(APP_GROUP_ID)"]
-        assert entitlements["keychain-access-groups"] == ["$(AppIdentifierPrefix)$(KEYCHAIN_ACCESS_GROUP)"]
+        assert "keychain-access-groups" not in entitlements, "Use the App Group as the shared Keychain access group"
         entitlement_sets.append(entitlements)
     assert entitlement_sets[0] == entitlement_sets[1], "App and widget entitlements differ"
 
     config = (ROOT / "Config.xcconfig").read_text(encoding="utf-8")
-    for key in ("BUNDLE_IDENTIFIER_PREFIX", "APP_GROUP_ID", "KEYCHAIN_ACCESS_GROUP"):
+    for key in ("BUNDLE_IDENTIFIER_PREFIX", "APP_GROUP_ID"):
         assert re.search(rf"^{key} = \S+$", config, re.MULTILINE), f"Missing {key}"
+    assert "KEYCHAIN_ACCESS_GROUP" not in config, "Team ID-prefixed Keychain group is no longer required"
     assert "IPHONEOS_DEPLOYMENT_TARGET = 17.0" in config
+    configured_group = re.search(r"^APP_GROUP_ID = (\S+)$", config, re.MULTILINE)
+    assert configured_group
+    app_configuration = (ROOT / "Shared/AppConfiguration.swift").read_text(encoding="utf-8")
+    fallback_group = re.search(r'static let fallbackAppGroup = "([^"]+)"', app_configuration)
+    assert fallback_group and fallback_group.group(1) == configured_group.group(1), "Config and fallback App Group differ"
 
     for json_path in (ROOT / "SkinPulse" / "Assets.xcassets").rglob("*.json"):
         json.loads(json_path.read_text(encoding="utf-8"))
@@ -124,7 +133,30 @@ def main() -> None:
     all_source = "\n".join(path.read_text(encoding="utf-8") for path in source_paths)
     assert "kSecAttrAccessGroup as String" in all_source
     assert "import Combine" in (ROOT / "SkinPulse/AppModel.swift").read_text(encoding="utf-8")
+    notifications_source = (ROOT / "Shared/GrowthNotifications.swift").read_text(encoding="utf-8")
+    for required in (
+        "import UserNotifications",
+        "static let threshold = 10.0",
+        "static let cooldown: TimeInterval = 60 * 60",
+        "percentage > threshold",
+        "crossedThreshold",
+        "en_US_POSIX",
+        "UNMutableNotificationContent",
+        "removePendingNotificationRequests",
+    ):
+        assert required in notifications_source, f"Missing notification implementation: {required}"
+    coordinator_source = (ROOT / "Shared/RefreshCoordinator.swift").read_text(encoding="utf-8")
+    assert "await GrowthNotificationService.shared.evaluateAfterRefresh" in coordinator_source
+    chart_source = (ROOT / "SkinPulse/Views/PortfolioChartView.swift").read_text(encoding="utf-8")
+    assert "import Charts" in chart_source
+    assert "case day" in chart_source and "case week" in chart_source
+    assert "@AppStorage(\"SkinPulse.selectedChartPeriod\")" in (ROOT / "SkinPulse/Views/Components.swift").read_text(encoding="utf-8")
+    widget_views = (ROOT / "SkinPulseWidget/WidgetViews.swift").read_text(encoding="utf-8")
+    assert "import Charts" not in widget_views and "SparklineView(" not in widget_views, "Widget must not display charts"
+    assert (ROOT / "CHANGELOG.md").is_file()
+    assert "1.01b" in (ROOT / "README.md").read_text(encoding="utf-8")
     assert "Проверенная целевая конфигурация" not in all_source
+    assert not re.search(r"time:\s*\.short\b", all_source), "Use .shortened for Date.FormatStyle.TimeStyle"
     assert not re.search(r"Double\.random|Int\.random|arc4random", all_source), "Unexpected random values in production source"
     assert not list(ROOT.rglob(".env")), "Unexpected environment secret file"
     assert not list(ROOT.rglob("*.p12")) and not list(ROOT.rglob("*.mobileprovision")), "Signing material must not be bundled"
@@ -143,6 +175,27 @@ def main() -> None:
     ):
         assert required in workflow, f"Missing CI setting: {required}"
     assert (ROOT / ".gitignore").is_file()
+
+    unsigned_workflow = (ROOT / ".github/workflows/unsigned-ipa.yml").read_text(encoding="utf-8")
+    for required in (
+        "workflow_dispatch:",
+        "runs-on: xcode-27",
+        "/Applications/Xcode_27.2.app/Contents/Developer",
+        "actions/checkout@v6",
+        "actions/upload-artifact@v7",
+        "-configuration Release",
+        "-sdk iphoneos",
+        "-destination 'generic/platform=iOS'",
+        "CODE_SIGNING_ALLOWED=NO",
+        "CODE_SIGNING_REQUIRED=NO",
+        'CODE_SIGN_IDENTITY=""',
+        "clean build",
+        'test -d "$app/PlugIns/SkinPulseWidget.appex"',
+        "/usr/bin/zip -qry",
+        "name: SkinPulse-unsigned-iOS",
+    ):
+        assert required in unsigned_workflow, f"Missing unsigned IPA setting: {required}"
+    assert "secrets." not in unsigned_workflow, "Unsigned IPA workflow must not request signing secrets"
 
     print("Static project validation passed.")
     print(f"Sources: app={len(app_disk | shared_disk)}, widget={len(widget_disk | shared_disk)}, tests={len(tests_disk)}")

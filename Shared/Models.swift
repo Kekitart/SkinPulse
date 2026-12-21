@@ -117,20 +117,54 @@ struct CachedPortfolio: Codable, Hashable, Sendable {
     }
 }
 
+struct PortfolioNotificationSettings: Codable, Hashable, Sendable {
+    var isEnabled = true
+    var lastNotificationAt: Date?
+    var wasAboveThreshold = false
+
+    init(isEnabled: Bool = true, lastNotificationAt: Date? = nil, wasAboveThreshold: Bool = false) {
+        self.isEnabled = isEnabled
+        self.lastNotificationAt = lastNotificationAt
+        self.wasAboveThreshold = wasAboveThreshold
+    }
+}
+
 struct SharedState: Codable, Sendable {
     var portfolios: [Portfolio] = []
     var selectedPortfolioID: UUID?
     var caches: [String: CachedPortfolio] = [:]
     var refreshStarted: [String: Date] = [:]
+    var notificationStates: [String: PortfolioNotificationSettings] = [:]
 
     var selectedPortfolio: Portfolio? {
         portfolios.first { $0.id == selectedPortfolioID } ?? portfolios.first
     }
 
     func cache(for id: UUID) -> CachedPortfolio? { caches[id.uuidString] }
+    func notificationSettings(for id: UUID) -> PortfolioNotificationSettings {
+        notificationStates[id.uuidString] ?? PortfolioNotificationSettings()
+    }
     func isRefreshing(_ id: UUID, at date: Date = Date()) -> Bool {
         guard let started = refreshStarted[id.uuidString] else { return false }
         return date.timeIntervalSince(started) < 2 * 60
+    }
+}
+
+extension SharedState {
+    private enum CodingKeys: String, CodingKey {
+        case portfolios, selectedPortfolioID, caches, refreshStarted, notificationStates
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        portfolios = try container.decodeIfPresent([Portfolio].self, forKey: .portfolios) ?? []
+        selectedPortfolioID = try container.decodeIfPresent(UUID.self, forKey: .selectedPortfolioID)
+        caches = try container.decodeIfPresent([String: CachedPortfolio].self, forKey: .caches) ?? [:]
+        refreshStarted = try container.decodeIfPresent([String: Date].self, forKey: .refreshStarted) ?? [:]
+        notificationStates = try container.decodeIfPresent(
+            [String: PortfolioNotificationSettings].self,
+            forKey: .notificationStates
+        ) ?? [:]
     }
 }
 

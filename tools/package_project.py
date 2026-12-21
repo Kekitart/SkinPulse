@@ -7,7 +7,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT.parent / "SkinPulse-iOS27.zip"
+OUTPUT = ROOT.parent / "SkinPulse-1.01b.zip"
 EXCLUDED_PARTS = {".git", "__pycache__", "DerivedData", "build", "research"}
 EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".DS_Store"}
 
@@ -30,14 +30,20 @@ required = {
     "SkinPulse/SkinPulse.xcodeproj/project.pbxproj",
     "SkinPulse/SkinPulse.xcodeproj/xcshareddata/xcschemes/SkinPulse.xcscheme",
     "SkinPulse/README.md",
+    "SkinPulse/CHANGELOG.md",
     "SkinPulse/Config.xcconfig",
     "SkinPulse/SkinPulse/SkinPulseApp.swift",
     "SkinPulse/SkinPulseWidget/SkinPulseWidget.swift",
     "SkinPulse/Shared/RefreshCoordinator.swift",
+    "SkinPulse/Shared/GrowthNotifications.swift",
+    "SkinPulse/SkinPulse/Views/PortfolioChartView.swift",
+    "SkinPulse/SkinPulseTests/GrowthNotificationTests.swift",
+    "SkinPulse/SkinPulseTests/ChartPeriodTests.swift",
     "SkinPulse/SkinPulseTests/PerformanceCalculatorTests.swift",
     "SkinPulse/SkinPulse/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
     "SkinPulse/tools/validate_project.py",
     "SkinPulse/.github/workflows/ios.yml",
+    "SkinPulse/.github/workflows/unsigned-ipa.yml",
     "SkinPulse/.gitignore",
 }
 with zipfile.ZipFile(OUTPUT, "r") as archive:

@@ -1,15 +1,19 @@
 import Foundation
 import Combine
 import WidgetKit
+import UserNotifications
+import UIKit
 
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var state: SharedState
     @Published var isRefreshing = false
     @Published var errorMessage: String?
+    @Published private(set) var notificationAuthorization: UNAuthorizationStatus = .notDetermined
 
     private let store: SharedStore
     private let keychain: KeychainStore
+    private let notificationRequestKey = "SkinPulse.hasRequestedNotificationAuthorization"
 
     init(store: SharedStore = .shared, keychain: KeychainStore = KeychainStore()) {
         self.store = store
@@ -34,7 +38,7 @@ final class AppModel: ObservableObject {
         select(id)
     }
 
-    func save(portfolio: Portfolio, credential: String?) throws {
+    func save(portfolio: Portfolio, credential: String?, notificationsEnabled: Bool = true) throws {
         if let credential, !credential.isEmpty {
             try keychain.save(credential, account: portfolio.provider.credentialAccount)
         }
@@ -44,6 +48,9 @@ final class AppModel: ObservableObject {
             } else {
                 state.portfolios.append(portfolio)
             }
+            var notificationSettings = state.notificationSettings(for: portfolio.id)
+            notificationSettings.isEnabled = notificationsEnabled
+            state.notificationStates[portfolio.id.uuidString] = notificationSettings
             if state.selectedPortfolioID == nil { state.selectedPortfolioID = portfolio.id }
         }
         reload()
@@ -54,10 +61,12 @@ final class AppModel: ObservableObject {
             state.portfolios.removeAll { $0.id == portfolio.id }
             state.caches.removeValue(forKey: portfolio.id.uuidString)
             state.refreshStarted.removeValue(forKey: portfolio.id.uuidString)
+            state.notificationStates.removeValue(forKey: portfolio.id.uuidString)
             if state.selectedPortfolioID == portfolio.id {
                 state.selectedPortfolioID = state.portfolios.first?.id
             }
         }
+        GrowthNotificationService.shared.removeNotifications(for: portfolio.id)
         reload()
     }
 
@@ -73,6 +82,41 @@ final class AppModel: ObservableObject {
 
     func hasCredential(provider: ProviderKind) -> Bool {
         keychain.hasCredential(account: provider.credentialAccount)
+    }
+
+    func notificationsEnabled(for portfolioID: UUID) -> Bool {
+        state.notificationSettings(for: portfolioID).isEnabled
+    }
+
+    func setNotificationsEnabled(_ enabled: Bool, for portfolioID: UUID) {
+        store.mutate { state in
+            var settings = state.notificationSettings(for: portfolioID)
+            settings.isEnabled = enabled
+            if let percentage = state.cache(for: portfolioID)?.change24H?.percentage {
+                settings.wasAboveThreshold = percentage > GrowthNotificationEvaluator.threshold
+            }
+            state.notificationStates[portfolioID.uuidString] = settings
+        }
+        reload()
+    }
+
+    func refreshNotificationPermission() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        notificationAuthorization = settings.authorizationStatus
+    }
+
+    func requestNotificationPermission() async {
+        await refreshNotificationPermission()
+        guard notificationAuthorization == .notDetermined,
+              !UserDefaults.standard.bool(forKey: notificationRequestKey) else { return }
+        UserDefaults.standard.set(true, forKey: notificationRequestKey)
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+        await refreshNotificationPermission()
+    }
+
+    func openNotificationSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
     }
 
     func loadRemotePortfolios(provider: ProviderKind, credential: String?) async throws -> [RemotePortfolioDescriptor] {

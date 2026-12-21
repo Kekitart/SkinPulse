@@ -47,4 +47,27 @@ final class SharedStoreTests: XCTestCase {
         XCTAssertEqual(store.load().cache(for: portfolio.id)?.valueMinor, 123_456)
         XCTAssertEqual(store.load().cache(for: portfolio.id)?.lastError, "Network unavailable")
     }
+
+    func testNotificationSettingsAreIndependentAndPersistent() {
+        let store = SharedStore(suiteName: suiteName)
+        let first = Portfolio(name: "Main", provider: .priceEmpire, remoteID: "main")
+        let second = Portfolio(name: "Trades", provider: .csFolder, remoteID: "trades")
+        let timestamp = Date(timeIntervalSince1970: 1_800_000_000)
+        store.mutate { state in
+            state.portfolios = [first, second]
+            state.notificationStates[first.id.uuidString] = PortfolioNotificationSettings(
+                isEnabled: false,
+                lastNotificationAt: timestamp,
+                wasAboveThreshold: true
+            )
+            state.notificationStates[second.id.uuidString] = PortfolioNotificationSettings(isEnabled: true)
+        }
+
+        let restored = SharedStore(suiteName: suiteName).load()
+        XCTAssertFalse(restored.notificationSettings(for: first.id).isEnabled)
+        XCTAssertEqual(restored.notificationSettings(for: first.id).lastNotificationAt, timestamp)
+        XCTAssertTrue(restored.notificationSettings(for: first.id).wasAboveThreshold)
+        XCTAssertTrue(restored.notificationSettings(for: second.id).isEnabled)
+        XCTAssertNil(restored.notificationSettings(for: second.id).lastNotificationAt)
+    }
 }

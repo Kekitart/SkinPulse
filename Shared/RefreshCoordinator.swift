@@ -38,6 +38,7 @@ actor PortfolioRefreshCoordinator {
         do {
             let apiKey = try keychain.read(account: portfolio.provider.credentialAccount)
             let valuation = try await ProviderFactory.make(portfolio.provider).valuation(for: portfolio, apiKey: apiKey)
+            var latestChange24H: ChangeValue?
             store.mutate { state in
                 var cache = state.cache(for: portfolioID) ?? .empty(for: portfolio)
                 let compositionHash = PerformanceCalculator.compositionHash(for: valuation.holdings)
@@ -81,7 +82,12 @@ actor PortfolioRefreshCoordinator {
                 cache.holdings = valuation.holdings
                 cache.compositionHash = compositionHash
                 state.caches[portfolioID.uuidString] = cache
+                latestChange24H = change24H
             }
+            await GrowthNotificationService.shared.evaluateAfterRefresh(
+                portfolio: portfolio,
+                change24H: latestChange24H
+            )
             return .updated
         } catch {
             let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription

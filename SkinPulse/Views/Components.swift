@@ -4,9 +4,16 @@ struct HeroPortfolioCard: View {
     let portfolio: Portfolio
     let cache: CachedPortfolio?
     let isRefreshing: Bool
+    @AppStorage("SkinPulse.selectedChartPeriod") private var chartPeriod: ChartPeriod = .day
 
     var body: some View {
         let tone = PerformanceTone(cache?.change24H?.percentage)
+        let chartChange = chartPeriod == .day ? cache?.change24H : cache?.change7D
+        let history = cache?.history ?? []
+        let referenceDate = cache?.priceObservedAt
+            ?? cache?.lastSuccessfulUpdate
+            ?? history.map(\.date).max()
+            ?? Date()
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -37,17 +44,29 @@ struct HeroPortfolioCard: View {
                 MetricBadge(title: "7 ДНЕЙ", change: cache?.change7D)
                 Spacer()
             }
-            if let change = cache?.change24H {
-                Text(MetricFormatter.absolute(change, currency: cache?.currency ?? portfolio.currency) + " за 24 часа")
+            if let change = chartChange {
+                Text(MetricFormatter.absolute(change, currency: cache?.currency ?? portfolio.currency) + (chartPeriod == .day ? " за 24 часа" : " за 7 дней"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            SparklineView(points: cache?.history.suffix(30).map { $0 } ?? [], color: tone.color)
-                .frame(height: 76)
+            Picker("Период графика", selection: $chartPeriod) {
+                ForEach(ChartPeriod.allCases) { period in
+                    Text(period.shortTitle).tag(period)
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityLabel("Период графика стоимости")
+            PortfolioHistoryChart(
+                history: history,
+                referenceDate: referenceDate,
+                period: chartPeriod,
+                color: PerformanceTone(chartChange?.percentage).color
+            )
+            .id(portfolio.id)
             status
         }
         .padding(22)
-        .frame(maxWidth: .infinity, minHeight: 310, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 390, alignment: .leading)
         .background(PremiumBackground(tone: tone))
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
     }

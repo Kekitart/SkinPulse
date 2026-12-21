@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
@@ -42,6 +43,35 @@ struct SettingsView: View {
                 Text("Нужен personal token с portfolio:read. Доступ CSFolder API пока имеет статус development preview.")
             }
 
+            Section {
+                if model.state.portfolios.isEmpty {
+                    Text("Добавьте портфель, чтобы настроить уведомления отдельно для него.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(model.state.portfolios) { portfolio in
+                    Toggle(portfolio.name, isOn: Binding(
+                        get: { model.notificationsEnabled(for: portfolio.id) },
+                        set: { enabled in
+                            model.setNotificationsEnabled(enabled, for: portfolio.id)
+                            if enabled { Task { await model.requestNotificationPermission() } }
+                        }
+                    ))
+                }
+                LabeledContent("Разрешение iOS", value: notificationPermissionText)
+                if model.notificationAuthorization == .notDetermined {
+                    Button("Разрешить уведомления") {
+                        Task { await model.requestNotificationPermission() }
+                    }
+                } else if model.notificationAuthorization != .authorized
+                    && model.notificationAuthorization != .provisional {
+                    Button("Открыть настройки уведомлений") { model.openNotificationSettings() }
+                }
+            } header: {
+                Text("Уведомления о росте")
+            } footer: {
+                Text("Только при росте больше 10% за 24 часа. Одно уведомление на портфель за 60 минут; повторный сигнал возможен после нового пересечения порога. Доставка зависит от разрешения и фоновых запусков iOS.")
+            }
+
             Section("Как добавить виджет") {
                 Label("Вернитесь на Home Screen и удерживайте свободное место.", systemImage: "1.circle")
                 Label("Нажмите «+», найдите SkinPulse и выберите размер.", systemImage: "2.circle")
@@ -53,6 +83,7 @@ struct SettingsView: View {
                 Text("Автоматический timeline запрашивается каждые 30 минут, но гарантированный интервал не обещается: iOS учитывает бюджет обновлений, батарею и использование устройства.")
                 Text("24H и 7D показываются как «Недоступно», если нет реальных наблюдений или изменился состав портфеля. Случайные значения и сравнение с последним открытием приложения не используются.")
                 LabeledContent("App Group", value: AppConfiguration.appGroupID)
+                LabeledContent("Версия", value: AppConfiguration.releaseLabel)
                 LabeledContent("Минимальная iOS", value: "17.0")
                 LabeledContent("Целевое устройство", value: "iPhone 15 Pro · iOS 27.2.1")
             }
@@ -61,11 +92,23 @@ struct SettingsView: View {
         .navigationTitle("Настройки")
         .scrollContentBackground(.hidden)
         .background(Color(hex: 0x080D16))
+        .task { await model.refreshNotificationPermission() }
         .alert("Keychain", isPresented: Binding(
             get: { message != nil }, set: { if !$0 { message = nil } }
         )) {
             Button("OK", role: .cancel) { message = nil }
         } message: { Text(message ?? "") }
+    }
+
+    private var notificationPermissionText: String {
+        switch model.notificationAuthorization {
+        case .notDetermined: "Не запрошено"
+        case .denied: "Запрещено"
+        case .authorized: "Разрешено"
+        case .provisional: "Временно разрешено"
+        case .ephemeral: "Разрешено"
+        @unknown default: "Неизвестно"
+        }
     }
 
     private func save(_ provider: ProviderKind, value: String) {

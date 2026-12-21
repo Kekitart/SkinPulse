@@ -10,6 +10,7 @@ struct PortfolioEditView: View {
     @State private var remoteID: String
     @State private var currency: String
     @State private var marketSource: String
+    @State private var notificationsEnabled = true
     @State private var credential = ""
     @State private var remotePortfolios: [RemotePortfolioDescriptor] = []
     @State private var isImporting = false
@@ -58,7 +59,13 @@ struct PortfolioEditView: View {
                 } header: {
                     Text("Доступ")
                 } footer: {
-                    Text("Секрет сохраняется в Keychain и используется расширением виджета через Keychain Sharing. Он не попадает в App Group или исходный код.")
+                    Text("Секрет сохраняется в Keychain в общей App Group и доступен расширению виджета. Он не сохраняется в UserDefaults или исходном коде.")
+                }
+
+                Section {
+                    Toggle("Уведомления о росте больше 10%", isOn: $notificationsEnabled)
+                } footer: {
+                    Text("Настройка относится только к этому портфелю. Для доставки также нужно системное разрешение на уведомления.")
                 }
 
                 Section("Импорт из аккаунта") {
@@ -112,6 +119,9 @@ struct PortfolioEditView: View {
             )) {
                 Button("OK", role: .cancel) { error = nil }
             } message: { Text(error ?? "") }
+            .onAppear {
+                if let existing { notificationsEnabled = model.notificationsEnabled(for: existing.id) }
+            }
             .onChange(of: provider) { _, newValue in
                 remotePortfolios = []
                 if newValue == .csFolder { currency = "USD" }
@@ -152,7 +162,11 @@ struct PortfolioEditView: View {
             createdAt: existing?.createdAt ?? Date()
         )
         do {
-            try model.save(portfolio: portfolio, credential: credential.isEmpty ? nil : credential)
+            try model.save(
+                portfolio: portfolio,
+                credential: credential.isEmpty ? nil : credential,
+                notificationsEnabled: notificationsEnabled
+            )
             dismiss()
         } catch {
             self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription

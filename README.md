@@ -1,8 +1,8 @@
 # SkinPulse
 
-Нативное приложение для iPhone и интерактивный Home Screen виджет стоимости CS2-портфелей. Проект рассчитан на **iPhone 15 Pro с iOS 27.2.1**, а минимальная deployment target — **iOS 17.0**, чтобы использовать интерактивные WidgetKit buttons и AppIntents.
+Нативное приложение для iPhone и интерактивный Home Screen виджет стоимости CS2-портфелей. **Текущая видимая версия — 1.01b**; числовые метаданные bundle — 1.01 (101). Проект рассчитан на **iPhone 15 Pro с iOS 27.2.1**, а минимальная deployment target — **iOS 17.0**, чтобы использовать интерактивные WidgetKit buttons и AppIntents.
 
-> Проект создан в Windows-окружении. Здесь невозможно запустить `xcodebuild`, iOS Simulator, подписание или тест на физическом iPhone. Перед использованием выполните сборку и чек-лист ниже на Mac с актуальным Xcode, который включает SDK iOS 27.2.1.
+> Исходники подготовлены в Windows-окружении. Компиляция и unit-тесты доступны без Mac через GitHub Actions; там же можно собрать неподписанный IPA для последующей подписи на iPhone. Финальная проверка приложения, виджета, App Group, общего Keychain и реальных API на физическом устройстве обязательна.
 
 ## Возможности
 
@@ -13,31 +13,35 @@
 - Переключение портфелей стрелками непосредственно в medium/large виджете.
 - Синхронизация выбранного портфеля между приложением и виджетом.
 - Автоматический TimelineProvider и отдельный ручной `RefreshPortfolioIntent` с реальным сетевым запросом.
-- Кэш в App Group, общие API-ключи в Keychain, Keychain Sharing между app/extension.
+- Кэш в App Group, общие API-ключи в Keychain через ту же App Group между app/extension.
 - Предотвращение одновременных refresh-запросов между процессами.
 - Последняя удачная дата обновления, состояние загрузки, stale-индикатор и сохранение валидного кэша после ошибки.
-- История и sparkline только из реальных ответов API и сохранённых снимков.
-- Unit-тесты расчётов, состояний цвета, декодеров, переключения и сохранения кэша.
+- История и нативные SwiftUI Charts только из реальных ответов API и сохранённых снимков.
+- Переключение графика 24H / 7D в основном приложении с сохранением выбранного периода после перезапуска.
+- Уведомления о росте **больше 10% за фактические последние 24 часа** с русским текстом и двумя знаками после точки.
+- Независимый переключатель уведомлений, threshold state и cooldown для каждого портфеля.
+- Антиспам: не более одного уведомления на портфель за скользящие 60 минут, без повторов того же события и без отложенной доставки пропущенных сигналов.
+- Графики доступны только в приложении; Home Screen виджет их не отображает.
+- Unit-тесты расчётов, уведомлений, периодов графика, состояний цвета, декодеров, переключения и сохранения кэша.
 
 В проекте **нет демонстрационных цен, случайных данных или захардкоженных ключей**.
 
 ## Требования
 
-1. Mac с актуальной macOS и Xcode, поддерживающим iOS 27.2.1 SDK.
+1. Для облачной сборки: GitHub-репозиторий с включёнными Actions. Mac нужен только для необязательного локального запуска через Xcode.
 2. iPhone 15 Pro с iOS 27.2.1 и включённым доверием к developer certificate.
-3. Apple ID; для личной установки обычно достаточно бесплатной developer provisioning. TestFlight и App Store требуют платный Apple Developer Program.
+3. Для установки через Feather: действующий сертификат `.p12` и совместимый `.mobileprovision`, разрешающий используемые bundle ID, App Group и это устройство. Для локальной сборки в Xcode нужен Apple ID; TestFlight и App Store требуют платный Apple Developer Program.
 4. PriceEmpire API key **или** CSFolder personal token. Секреты вводятся в приложении и не добавляются в Git.
 
 ## Быстрый запуск
 
 ### 1. Настройте идентификаторы
 
-Откройте `Config.xcconfig` и замените все три значения на уникальные для своей команды:
+Откройте `Config.xcconfig` и при необходимости замените значения в соответствии со своим provisioning profile. Для текущего профиля Feather уже указана одна из разрешённых им App Group:
 
 ```xcconfig
-BUNDLE_IDENTIFIER_PREFIX = com.yourcompany
-APP_GROUP_ID = group.com.yourcompany.SkinPulse
-KEYCHAIN_ACCESS_GROUP = com.yourcompany.SkinPulse.shared
+BUNDLE_IDENTIFIER_PREFIX = com.example
+APP_GROUP_ID = group.81c139ae9a27a7f8.1
 ```
 
 Получатся bundle ID:
@@ -46,14 +50,14 @@ KEYCHAIN_ACCESS_GROUP = com.yourcompany.SkinPulse.shared
 - `com.yourcompany.SkinPulse.Widget`
 - `com.yourcompany.SkinPulseTests`
 
-`App Group` автоматически подставляется в оба entitlements-файла и оба Info.plist. Keychain access group формируется как `$(AppIdentifierPrefix)$(KEYCHAIN_ACCESS_GROUP)` и явно используется во всех Keychain-запросах приложения и расширения.
+`App Group` автоматически подставляется в оба entitlements-файла и оба Info.plist. Та же группа явно используется во всех Keychain-запросах приложения и расширения: Apple разрешает использовать App Group как Keychain access group без отдельного `keychain-access-groups` entitlement и без подстановки Team ID.
 
 ### 2. Откройте проект и выберите Team
 
 1. Откройте `SkinPulse.xcodeproj` в Xcode.
 2. Для targets **SkinPulse** и **SkinPulseWidget** выберите один и тот же Team в **Signing & Capabilities**.
 3. Включите автоматическое управление подписанием.
-4. Проверьте, что у обоих targets включены **App Groups** и **Keychain Sharing**, а значения совпадают с `Config.xcconfig`.
+4. Проверьте, что у обоих targets включена одинаковая **App Group**, а значение совпадает с `Config.xcconfig`. Отдельная Keychain Sharing capability не требуется: общий Keychain использует эту App Group.
 5. Не удаляйте существующие entitlements-файлы: Xcode может показать capabilities через UI, но значения уже заданы там.
 
 ### 3. Соберите и запустите
@@ -170,18 +174,29 @@ iOS может отложить или объединить запуски. Ин
 
 `flock` в App Group блокирует одновременную работу app/widget processes. Таймаут запроса — 20 секунд; для 429/503 есть один ограниченный retry с учётом `Retry-After`.
 
+## Уведомления и графики 1.01b
+
+После каждого успешного `.updated` общий `PortfolioRefreshCoordinator` вызывает единый `GrowthNotificationService`. Используется только реальный `change24H`: 7D, изменение с последнего запуска и выдуманные значения не участвуют. При отсутствии полноценной исторической базы уведомление не создаётся.
+
+`GrowthNotificationEvaluator` проверяет неокруглённый процент. Сигнал возможен только при переходе с `<= 10%` на `> 10%`; состояние сбрасывается после возврата к `<= 10%`. Время последней доставки и состояние порога хранятся отдельно для каждого портфеля в App Group. Обновления app/widget сериализуются существующим gate, что предотвращает параллельные дубликаты. Отключённые или неразрешённые iOS уведомления не отправляются; пропущенный сигнал позднее не догоняется.
+
+Разрешение запрашивается не более одного раза за установку приложения. В **Настройках** доступны переключатели каждого портфеля и переход в системные настройки. Удаление портфеля очищает его notification state и связанные pending/delivered notifications.
+
+Графики 24H и 7D построены через нативный `Charts` в `PortfolioHistoryChart`. Они используют реальные `ValuationPoint`, обновляются при смене портфеля и сохраняют последний период через `@AppStorage`. Виджет не содержит графиков; его показатели, переключение портфелей, ручное обновление и holdings сохранены. Фоновая доставка по-прежнему зависит от запусков, разрешённых iOS.
+
 ## Структура
 
 ```text
 SkinPulse/
 ├── SkinPulse.xcodeproj/          # app, extension, tests, shared scheme
-├── Config.xcconfig               # bundle IDs, App Group, Keychain group
+├── Config.xcconfig               # bundle IDs и общая App Group
 ├── SkinPulse/                    # SwiftUI app и assets
 ├── SkinPulseWidget/              # TimelineProvider и widget layouts
 ├── Shared/
 │   ├── Networking/              # HTTP, PriceEmpire, CSFolder
 │   ├── Intents.swift             # SelectPortfolio / RefreshPortfolio
 │   ├── RefreshCoordinator.swift # единый refresh pipeline
+│   ├── GrowthNotifications.swift # порог, cooldown и UserNotifications
 │   ├── PerformanceCalculator.swift
 │   ├── SharedStore.swift         # Codable state в App Group UserDefaults
 │   └── KeychainStore.swift
@@ -194,12 +209,17 @@ SkinPulse/
 ## Чек-лист проверки на устройстве
 
 - [ ] Debug build и unit tests проходят в Xcode.
-- [ ] App Group и Keychain Sharing одинаковы у app/extension.
+- [ ] App Group одинакова у app/extension, а Keychain доступен обоим через эту группу.
 - [ ] PriceEmpire: импорт списка, refresh, неверный ключ, 429, offline.
 - [ ] CSFolder: проверить только при реальном доступе к development API.
 - [ ] Small: название, стоимость, 24H, refresh и timestamp не обрезаны.
 - [ ] Medium: 24H/7D, стрелки и refresh не перекрываются.
-- [ ] Large: sparkline/holdings не переполняют layout.
+- [ ] Large: показатели, holdings, стрелки и refresh не переполняют layout; график отсутствует.
+- [ ] Графики 24H/7D переключаются, обновляются при смене портфеля и восстанавливают выбранный период после перезапуска.
+- [ ] Порог уведомлений: 5%, 9.99% и 10.00% молчат; 10.01% и 23.23% дают сигнал с двумя знаками и точкой.
+- [ ] Разрешение уведомлений не запрашивается повторно; denied state ведёт в настройки iOS.
+- [ ] Переключатели портфелей независимы и сохраняются после перезапуска.
+- [ ] Cooldown, threshold re-arm и защита от параллельных дубликатов проверены на устройстве.
 - [ ] Зелёный, красный, нейтральный и смешанный 24H/7D scenarios.
 - [ ] Выбранный портфель сохраняется после перезапуска приложения.
 - [ ] Стрелки обновляют название, стоимость и все показатели.
@@ -222,4 +242,33 @@ SkinPulse/
 
 Стандартные GitHub-hosted runners в публичных репозиториях бесплатны. В приватных репозиториях macOS-сборки расходуют включённый compute-бюджет аккаунта, а после его исчерпания могут тарифицироваться. При необходимости установите spending limit в настройках биллинга GitHub.
 
-Workflow не подписывает IPA и не заменяет финальную проверку на физическом iPhone 15 Pro. Подпись, App Groups, Keychain Sharing и установка на устройство настраиваются отдельно после успешной облачной сборки.
+Workflow не подписывает IPA и не заменяет финальную проверку на физическом iPhone 15 Pro. Подпись, App Group, общий Keychain и установка на устройство настраиваются отдельно после успешной облачной сборки.
+
+### Неподписанный IPA для Feather
+
+Отдельный workflow `.github/workflows/unsigned-ipa.yml` собирает Release-версию для физического iPhone с отключённой подписью и упаковывает `SkinPulse.app` вместе с `PlugIns/SkinPulseWidget.appex` в IPA. Он запускается только вручную и не меняет workflow unit-тестов.
+
+1. Откройте **Actions → Build unsigned SkinPulse IPA → Run workflow**.
+2. После успешного завершения скачайте artifact **SkinPulse-unsigned-iOS**.
+3. Распакуйте внешний ZIP, который сформировал GitHub. Внутри должен находиться `SkinPulse-unsigned.ipa`; именно его нужно импортировать в Feather.
+4. В Feather выберите свой сертификат и provisioning profile. Не меняйте без необходимости имя, версию и bundle ID, не удаляйте `PlugIns` и не добавляйте tweak injection.
+5. Подпишите и установите приложение, затем проверьте основной экран, обновление портфеля и Home Screen виджет по чек-листу выше.
+
+Сертификат, пароль `.p12` и `.mobileprovision` не нужно добавлять в GitHub, репозиторий или архив проекта.
+
+**Важно для полного пакета:** текущая версия Feather передаёт один provisioning profile в Zsign и не назначает отдельный профиль встроенному расширению. Один профиль должен разрешать оба bundle ID и необходимые capabilities:
+
+- `com.example.SkinPulse`;
+- `com.example.SkinPulse.Widget`;
+- App Group `group.81c139ae9a27a7f8.1`, которая одновременно служит общей Keychain access group;
+- установку на конкретный iPhone, если этого требует тип профиля.
+
+Если профиль покрывает только основной bundle ID или не содержит нужную App Group, основное приложение может установиться, но виджет и общий Keychain могут не работать. Тогда потребуется новый совместимый профиль либо способ подписи с отдельным профилем для `.appex`; удаление расширения не является решением для Home Screen виджета.
+
+При ошибке облачной сборки сохраняется artifact **SkinPulse-unsigned-build-log**. Ошибки подписи Feather и ошибки компиляции нужно разбирать отдельно.
+
+#### Ошибка Keychain −34018
+
+`errSecMissingEntitlement` означает, что подписанное приложение запросило Keychain-группу, которой у него нет. Ранняя версия проекта использовала группу `<TeamID>.com.example.SkinPulse.shared`; теперь приложение и виджет используют непосредственно `$(APP_GROUP_ID)`, поэтому отдельная Keychain-группа с Team ID больше не нужна.
+
+После обновления исходников нужно заново собрать IPA, подписать его в Feather и установить обновление. Сам API-ключ вводится повторно только после успешного сохранения. Если −34018 остаётся и в новой сборке, проверьте в информации о сертификате Feather, что provisioning profile действительно содержит `com.apple.security.application-groups` с выбранной `APP_GROUP_ID`. Для текущего профиля доступны группы от `group.81c139ae9a27a7f8.1` до `group.81c139ae9a27a7f8.5`; проект использует первую. Не следует заменять Keychain незашифрованным хранением токена в UserDefaults.

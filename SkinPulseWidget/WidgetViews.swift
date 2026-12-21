@@ -89,8 +89,6 @@ private struct LargeWidget: View {
                 MetricBadge(title: "7 ДНЕЙ", change: cache?.change7D)
                 Spacer()
             }
-            SparklineView(points: cache?.history.suffix(30).map { $0 } ?? [], color: PerformanceTone(cache?.change24H?.percentage).color)
-                .frame(height: 66)
             if let holdings = cache?.holdings, !holdings.isEmpty {
                 VStack(spacing: 6) {
                     ForEach(Array(holdings.prefix(3))) { holding in
