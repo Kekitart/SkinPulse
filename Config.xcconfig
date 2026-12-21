@@ -1,6 +1,6 @@
 // SkinPulse project configuration. Change these identifiers before device signing.
 BUNDLE_IDENTIFIER_PREFIX = com.example
-APP_GROUP_ID = group.com.example.SkinPulse
+APP_GROUP_ID = group.81c139ae9a27a7f8.1
 KEYCHAIN_ACCESS_GROUP = com.example.SkinPulse.shared
 SWIFT_VERSION = 5.0
 IPHONEOS_DEPLOYMENT_TARGET = 17.0
