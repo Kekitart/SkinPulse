@@ -60,7 +60,7 @@ struct HeroPortfolioCard: View {
                 .foregroundStyle(.orange)
                 .lineLimit(3)
         } else if let updated = cache?.lastSuccessfulUpdate {
-            Label("Обновлено \(updated.formatted(date: .omitted, time: .short))", systemImage: "checkmark.circle")
+            Label("Обновлено \(updated.formatted(date: .omitted, time: .shortened))", systemImage: "checkmark.circle")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } else {
