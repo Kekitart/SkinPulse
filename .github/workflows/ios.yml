@@ -1,0 +1,62 @@
+name: Build and test SkinPulse
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skinpulse-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Xcode 27.2 · iOS 27.2
+    runs-on: xcode-27
+    timeout-minutes: 30
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v6
+
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Build app and run unit tests
+        run: |
+          set -o pipefail
+          project="SkinPulse.xcodeproj"
+          if [[ ! -d "$project" && -d "SkinPulse/SkinPulse.xcodeproj" ]]; then
+            project="SkinPulse/SkinPulse.xcodeproj"
+          fi
+          if [[ ! -d "$project" ]]; then
+            echo "SkinPulse.xcodeproj was not found at repository root or inside SkinPulse/."
+            exit 2
+          fi
+          xcodebuild \
+            -project "$project" \
+            -scheme SkinPulse \
+            -configuration Debug \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/SkinPulse.xcresult" \
+            CODE_SIGNING_ALLOWED=NO \
+            clean build test 2>&1 | tee "$RUNNER_TEMP/SkinPulse-xcodebuild.log"
+
+      - name: Save build log and test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: SkinPulse-build-results
+          path: |
+            ${{ runner.temp }}/SkinPulse-xcodebuild.log
+            ${{ runner.temp }}/SkinPulse.xcresult
+          if-no-files-found: warn
+          retention-days: 7
