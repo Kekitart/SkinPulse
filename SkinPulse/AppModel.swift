@@ -1,0 +1,108 @@
+import Foundation
+import Combine
+import WidgetKit
+
+@MainActor
+final class AppModel: ObservableObject {
+    @Published private(set) var state: SharedState
+    @Published var isRefreshing = false
+    @Published var errorMessage: String?
+
+    private let store: SharedStore
+    private let keychain: KeychainStore
+
+    init(store: SharedStore = .shared, keychain: KeychainStore = KeychainStore()) {
+        self.store = store
+        self.keychain = keychain
+        state = store.load()
+    }
+
+    func reload() {
+        state = store.load()
+        WidgetCenter.shared.reloadTimelines(ofKind: AppConfiguration.widgetKind)
+    }
+
+    func select(_ id: UUID) {
+        store.selectPortfolio(id)
+        reload()
+    }
+
+    func select(url: URL) {
+        guard url.scheme == "skinpulse", url.host == "portfolio" else { return }
+        let raw = url.lastPathComponent
+        guard let id = UUID(uuidString: raw) else { return }
+        select(id)
+    }
+
+    func save(portfolio: Portfolio, credential: String?) throws {
+        if let credential, !credential.isEmpty {
+            try keychain.save(credential, account: portfolio.provider.credentialAccount)
+        }
+        store.mutate { state in
+            if let index = state.portfolios.firstIndex(where: { $0.id == portfolio.id }) {
+                state.portfolios[index] = portfolio
+            } else {
+                state.portfolios.append(portfolio)
+            }
+            if state.selectedPortfolioID == nil { state.selectedPortfolioID = portfolio.id }
+        }
+        reload()
+    }
+
+    func delete(_ portfolio: Portfolio) {
+        store.mutate { state in
+            state.portfolios.removeAll { $0.id == portfolio.id }
+            state.caches.removeValue(forKey: portfolio.id.uuidString)
+            state.refreshStarted.removeValue(forKey: portfolio.id.uuidString)
+            if state.selectedPortfolioID == portfolio.id {
+                state.selectedPortfolioID = state.portfolios.first?.id
+            }
+        }
+        reload()
+    }
+
+    func saveCredential(_ credential: String, provider: ProviderKind) throws {
+        guard !credential.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        try keychain.save(credential.trimmingCharacters(in: .whitespacesAndNewlines), account: provider.credentialAccount)
+        errorMessage = nil
+    }
+
+    func deleteCredential(provider: ProviderKind) throws {
+        try keychain.delete(account: provider.credentialAccount)
+    }
+
+    func hasCredential(provider: ProviderKind) -> Bool {
+        keychain.hasCredential(account: provider.credentialAccount)
+    }
+
+    func loadRemotePortfolios(provider: ProviderKind, credential: String?) async throws -> [RemotePortfolioDescriptor] {
+        let key: String
+        if let credential, !credential.isEmpty {
+            key = credential
+        } else {
+            key = try keychain.read(account: provider.credentialAccount)
+        }
+        return try await ProviderFactory.make(provider).listPortfolios(apiKey: key)
+    }
+
+    func refreshSelected(manual: Bool) async {
+        guard let id = state.selectedPortfolio?.id else { return }
+        await refresh([id], trigger: manual ? .manual : .appOpen)
+    }
+
+    func refreshAll() async {
+        await refresh(state.portfolios.map(\.id), trigger: .manual)
+    }
+
+    private func refresh(_ ids: [UUID], trigger: RefreshTrigger) async {
+        guard !ids.isEmpty, !isRefreshing else { return }
+        isRefreshing = true
+        errorMessage = nil
+        defer { isRefreshing = false }
+        for id in ids {
+            let outcome = await PortfolioRefreshCoordinator.shared.refresh(portfolioID: id, trigger: trigger)
+            if case .failed(let message) = outcome, trigger == .manual { errorMessage = message }
+        }
+        reload()
+    }
+}
