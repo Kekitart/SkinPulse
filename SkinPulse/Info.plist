@@ -15,7 +15,7 @@
 	<array><dict><key>CFBundleTypeRole</key><string>Editor</string><key>CFBundleURLName</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string><key>CFBundleURLSchemes</key><array><string>skinpulse</string></array></dict></array>
 	<key>ITSAppUsesNonExemptEncryption</key><false/>
 	<key>SkinPulseAppGroup</key><string>$(APP_GROUP_ID)</string>
-	<key>SkinPulseKeychainAccessGroup</key><string>$(AppIdentifierPrefix)$(KEYCHAIN_ACCESS_GROUP)</string>
+	<key>SkinPulseKeychainAccessGroup</key><string>$(APP_GROUP_ID)</string>
 	<key>UILaunchScreen</key><dict/>
 	<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
 </dict>
