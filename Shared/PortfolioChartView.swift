@@ -247,7 +247,8 @@ struct PortfolioHistoryChart: View {
     }
 
     private func updateSelection(at location: CGPoint, geometry: GeometryProxy, proxy: ChartProxy) {
-        let plotFrame = geometry[proxy.plotFrame]
+        guard let plotAnchor = proxy.plotFrame else { return }
+        let plotFrame = geometry[plotAnchor]
         let x = location.x - plotFrame.origin.x
         guard x >= 0, x <= plotFrame.width,
               let date: Date = proxy.value(atX: x),

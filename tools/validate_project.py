@@ -160,6 +160,7 @@ def main() -> None:
         "PointMark",
         "selectedRubleFormat",
         "Text(selectedRubleValue(for: selection))",
+        "guard let plotAnchor = proxy.plotFrame",
     ):
         assert required in chart_source, f"Missing interactive chart implementation: {required}"
     components_source = (ROOT / "SkinPulse/Views/Components.swift").read_text(encoding="utf-8")
