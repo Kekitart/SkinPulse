@@ -159,6 +159,7 @@ def main() -> None:
         "RuleMark",
         "PointMark",
         "selectedRubleFormat",
+        "Text(selectedRubleValue(for: selection))",
     ):
         assert required in chart_source, f"Missing interactive chart implementation: {required}"
     components_source = (ROOT / "SkinPulse/Views/Components.swift").read_text(encoding="utf-8")

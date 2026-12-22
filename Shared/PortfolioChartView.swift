@@ -83,6 +83,11 @@ struct PortfolioHistoryChart: View {
         .number.precision(.fractionLength(2))
     }
 
+    private func selectedRubleValue(for point: ValuationPoint) -> String {
+        let amount = Double(point.valueMinor) / 100
+        return amount.formatted(selectedRubleFormat) + " ₽"
+    }
+
     var body: some View {
         Group {
             if points.count >= 2 {
@@ -155,7 +160,7 @@ struct PortfolioHistoryChart: View {
                     if let selection {
                         AxisMarks(position: .leading, values: [Double(selection.valueMinor) / 100]) { _ in
                             AxisValueLabel {
-                                Text("\((Double(selection.valueMinor) / 100).formatted(selectedRubleFormat)) ₽")
+                                Text(selectedRubleValue(for: selection))
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 3)
