@@ -29,7 +29,11 @@ struct AppVersion: Equatable, Comparable, Sendable {
         guard !parts.isEmpty else { return nil }
         let parsed = parts.compactMap { Int($0) }
         guard parsed.count == parts.count, parsed.allSatisfy({ $0 >= 0 }) else { return nil }
-        components = parsed
+        var normalized = parsed
+        while normalized.count > 1 && normalized.last == 0 {
+            normalized.removeLast()
+        }
+        components = normalized
     }
 
     static func < (lhs: AppVersion, rhs: AppVersion) -> Bool {

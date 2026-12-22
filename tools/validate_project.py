@@ -185,6 +185,7 @@ def main() -> None:
         "static let automaticInterval: TimeInterval = 24 * 60 * 60",
         "application/vnd.github+json",
         "guard !release.draft, !release.prerelease",
+        "while normalized.count > 1 && normalized.last == 0",
     ):
         assert required in update_checker, f"Missing GitHub update implementation: {required}"
     app_model = (ROOT / "SkinPulse/AppModel.swift").read_text(encoding="utf-8")

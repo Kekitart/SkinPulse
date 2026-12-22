@@ -6,8 +6,11 @@ final class UpdateCheckerTests: XCTestCase {
         let current = try XCTUnwrap(AppVersion("1.01"))
         let prefixed = try XCTUnwrap(AppVersion("v1.01"))
         let padded = try XCTUnwrap(AppVersion("1.01.0"))
+        let zero = try XCTUnwrap(AppVersion("0"))
+        let paddedZero = try XCTUnwrap(AppVersion("0.0.0"))
         XCTAssertEqual(current, prefixed)
         XCTAssertEqual(current, padded)
+        XCTAssertEqual(zero, paddedZero)
         XCTAssertFalse(prefixed > current)
     }
 
