@@ -62,7 +62,8 @@ struct HeroPortfolioCard: View {
                 history: history,
                 referenceDate: referenceDate,
                 period: chartPeriod,
-                color: PerformanceTone(chartChange?.percentage).color
+                color: PerformanceTone(chartChange?.percentage).color,
+                interactive: true
             )
             .id(portfolio.id)
             status

@@ -11,16 +11,69 @@ final class AppModel: ObservableObject {
     @Published var errorMessage: String?
     @Published private(set) var notificationAuthorization: UNAuthorizationStatus = .notDetermined
     @Published private(set) var liquidGlassEnabled: Bool
+    @Published private(set) var isCheckingForUpdates = false
+    @Published private(set) var availableUpdate: GitHubRelease?
+    @Published private(set) var updateStatusMessage: String?
+    @Published private(set) var updateCheckFailed = false
+    @Published private(set) var lastUpdateCheck: Date?
 
     private let store: SharedStore
     private let keychain: KeychainStore
     private let notificationRequestKey = "SkinPulse.hasRequestedNotificationAuthorization"
+    private let updateLastCheckKey = "SkinPulse.lastStableUpdateCheck"
+    private let updateCacheKey = "SkinPulse.cachedStableRelease"
 
     init(store: SharedStore = .shared, keychain: KeychainStore = KeychainStore()) {
         self.store = store
         self.keychain = keychain
         state = store.load()
         liquidGlassEnabled = store.appearance.liquidGlassEnabled
+        lastUpdateCheck = UserDefaults.standard.object(forKey: updateLastCheckKey) as? Date
+        if let data = UserDefaults.standard.data(forKey: updateCacheKey),
+           let cached = try? JSONDecoder().decode(GitHubRelease.self, from: data) {
+            updateState(with: cached)
+        }
+    }
+
+    private func updateState(with release: GitHubRelease) {
+        let currentRaw = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+            ?? AppConfiguration.releaseLabel
+        guard let current = AppVersion(currentRaw), let latest = AppVersion(release.tagName) else {
+            availableUpdate = nil
+            updateStatusMessage = GitHubUpdateError.invalidVersion.errorDescription
+            updateCheckFailed = true
+            return
+        }
+        availableUpdate = latest > current ? release : nil
+        updateStatusMessage = availableUpdate == nil
+            ? "У вас актуальная stable-версия."
+            : "Доступна версия \(release.tagName)."
+        updateCheckFailed = false
+    }
+
+    func checkForUpdates(manual: Bool) async {
+        guard !isCheckingForUpdates else { return }
+        if !manual, let lastUpdateCheck {
+            let elapsed = Date().timeIntervalSince(lastUpdateCheck)
+            if elapsed >= 0, elapsed < GitHubUpdateChecker.automaticInterval { return }
+        }
+
+        isCheckingForUpdates = true
+        updateCheckFailed = false
+        defer { isCheckingForUpdates = false }
+        do {
+            let release = try await GitHubUpdateChecker.latestStableRelease()
+            updateState(with: release)
+            let now = Date()
+            lastUpdateCheck = now
+            UserDefaults.standard.set(now, forKey: updateLastCheckKey)
+            if let data = try? JSONEncoder().encode(release) {
+                UserDefaults.standard.set(data, forKey: updateCacheKey)
+            }
+        } catch {
+            updateCheckFailed = true
+            updateStatusMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
     }
 
     func setLiquidGlassEnabled(_ enabled: Bool) {

@@ -10,7 +10,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                SecureField("PriceEmpire API key", text: $priceEmpireKey)
+                SecureField("Pricempire API key", text: $priceEmpireKey)
                 HStack {
                     Text(model.hasCredential(provider: .priceEmpire) ? "Сохранён в Keychain" : "Не настроен")
                         .font(.caption)
@@ -22,8 +22,8 @@ struct SettingsView: View {
                 if model.hasCredential(provider: .priceEmpire) {
                     Button("Удалить ключ", role: .destructive) { remove(.priceEmpire) }
                 }
-                Link("Документация PriceEmpire", destination: URL(string: "https://pricempire.com/docs")!)
-            } header: { Text("PriceEmpire") }
+                Link("Документация Pricempire", destination: URL(string: "https://pricempire.com/docs")!)
+            } header: { Text("Pricempire") }
 
             Section {
                 SecureField("CSFolder personal token", text: $csFolderToken)
@@ -89,6 +89,49 @@ struct SettingsView: View {
                 Label("Добавьте виджет. Стрелки переключают портфели, ↻ запрашивает свежие данные.", systemImage: "3.circle")
             }
             .labelStyle(.titleAndIcon)
+
+            Section {
+                Button {
+                    Task { await model.checkForUpdates(manual: true) }
+                } label: {
+                    HStack {
+                        Text("Проверить сейчас")
+                        if model.isCheckingForUpdates {
+                            Spacer()
+                            ProgressView().controlSize(.small)
+                        }
+                    }
+                }
+                .disabled(model.isCheckingForUpdates)
+
+                if let release = model.availableUpdate {
+                    Text("Доступна версия \(release.tagName)")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.green)
+                    if let name = release.name, !name.isEmpty {
+                        Text(name).font(.caption)
+                    }
+                    if let body = release.body, !body.isEmpty {
+                        Text(body)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(6)
+                    }
+                    Link("Открыть релиз", destination: release.htmlURL)
+                } else if let message = model.updateStatusMessage {
+                    Text(message)
+                        .font(.caption)
+                        .foregroundColor(model.updateCheckFailed ? .orange : .secondary)
+                }
+                if let checked = model.lastUpdateCheck {
+                    LabeledContent("Последняя проверка", value: checked.formatted(date: .abbreviated, time: .shortened))
+                        .font(.caption)
+                }
+            } header: {
+                Text("Обновления")
+            } footer: {
+                Text("Проверяется только последний опубликованный stable-релиз Kekitart/SkinPulse. Draft и pre-release игнорируются. Автоматическая проверка выполняется не чаще одного раза в 24 часа; установка IPA через Feather выполняется вручную.")
+            }
 
             Section("О данных") {
                 Text("Автоматический timeline запрашивается каждые 30 минут, но гарантированный интервал не обещается: iOS учитывает бюджет обновлений, батарею и использование устройства.")

@@ -19,7 +19,7 @@ struct PortfolioWidgetEntryView: View {
             ContentUnavailableView {
                 Label("Нет портфелей", systemImage: "tray")
             } description: {
-                Text("Откройте SkinPulse и подключите PriceEmpire или CSFolder.")
+                Text("Откройте SkinPulse и подключите Pricempire или CSFolder.")
             }
         }
     }
@@ -124,6 +124,7 @@ private struct LargeWidget: View {
                 height: 112
             )
             .id(portfolio.id)
+            .padding(.top, 4)
             .accessibilityLabel("График стоимости за \(chartPeriod.shortTitle)")
             Spacer(minLength: 0)
             HStack {
@@ -164,12 +165,12 @@ private struct WidgetHeader: View {
                     } else {
                         Image(systemName: "arrow.clockwise")
                             .font(.caption.bold())
+                            .foregroundStyle(.white)
                     }
                 }
                 .frame(width: 30, height: 30)
-                .background(.white.opacity(0.08), in: Circle())
-                .overlay(Circle().stroke(.white.opacity(0.12), lineWidth: 0.7))
-                .skinPulseNativeGlass(enabled: liquidGlassEnabled, cornerRadius: 15)
+                .background(.white.opacity(liquidGlassEnabled ? 0.16 : 0.08), in: Circle())
+                .overlay(Circle().stroke(.white.opacity(liquidGlassEnabled ? 0.32 : 0.12), lineWidth: 0.7))
             }
             .buttonStyle(.plain)
             .disabled(refreshing)
@@ -199,9 +200,10 @@ private struct NavigationButton: View {
         Button(intent: SelectPortfolioIntent(portfolioID: portfolio.id.uuidString, direction: direction)) {
             Image(systemName: systemImage)
                 .font(.caption.bold())
+                .foregroundStyle(.white)
                 .frame(width: 29, height: 27)
-                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
-                .skinPulseNativeGlass(enabled: liquidGlassEnabled, cornerRadius: 9)
+                .background(.white.opacity(liquidGlassEnabled ? 0.15 : 0.07), in: RoundedRectangle(cornerRadius: 9))
+                .overlay(RoundedRectangle(cornerRadius: 9).stroke(.white.opacity(liquidGlassEnabled ? 0.28 : 0.10), lineWidth: 0.6))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(direction < 0 ? "Предыдущий портфель" : "Следующий портфель")

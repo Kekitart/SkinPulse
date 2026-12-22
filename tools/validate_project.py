@@ -88,9 +88,9 @@ def main() -> None:
     for info in (app_info, widget_info):
         assert info["SkinPulseAppGroup"] == "$(APP_GROUP_ID)"
         assert info["SkinPulseKeychainAccessGroup"] == "$(APP_GROUP_ID)"
-        assert info["SkinPulseReleaseLabel"] == "1.01b"
+        assert info["SkinPulseReleaseLabel"] == "1.01"
         assert info["CFBundleShortVersionString"] == "1.01"
-        assert info["CFBundleVersion"] == "101"
+        assert info["CFBundleVersion"] == "102"
     assert app_info["CFBundleURLTypes"][0]["CFBundleURLSchemes"] == ["skinpulse"]
     assert widget_info["NSExtension"]["NSExtensionPointIdentifier"] == "com.apple.widgetkit-extension"
 
@@ -152,18 +152,47 @@ def main() -> None:
     assert "case day" in chart_source and "case week" in chart_source
     assert "yStart: .value" in chart_source and ".clipped()" in chart_source
     assert '₽' in chart_source
+    for required in (
+        "chartOverlay",
+        "DragGesture(minimumDistance: 0)",
+        "ChartSelection.nearestPoint",
+        "RuleMark",
+        "PointMark",
+        "selectedRubleFormat",
+    ):
+        assert required in chart_source, f"Missing interactive chart implementation: {required}"
     components_source = (ROOT / "SkinPulse/Views/Components.swift").read_text(encoding="utf-8")
     assert "AppearanceSettings.chartPeriodKey" in components_source
+    assert "interactive: true" in components_source
     widget_views = (ROOT / "SkinPulseWidget/WidgetViews.swift").read_text(encoding="utf-8")
     assert "PortfolioHistoryChart(" in widget_views and "SparklineView(" not in widget_views
     assert "AppearanceSettings.chartPeriodKey" in widget_views
+    assert "skinPulseNativeGlass" not in widget_views, "Glass must not obscure working widget buttons"
+    widget_configuration = (ROOT / "SkinPulseWidget/SkinPulseWidget.swift").read_text(encoding="utf-8")
+    assert ".environment(\\.colorScheme, .dark)" in widget_configuration
     theme_source = (ROOT / "Shared/Theme.swift").read_text(encoding="utf-8")
     assert "#available(iOS 26.0, *)" in theme_source and "glassEffect(" in theme_source
+    assert "tone.deepColor.opacity(0.78)" in theme_source
     settings_source = (ROOT / "SkinPulse/Views/SettingsView.swift").read_text(encoding="utf-8")
     assert 'Toggle("Liquid Glass"' in settings_source
+    assert 'Text("Обновления")' in settings_source and 'Button' in settings_source
+    update_checker = (ROOT / "SkinPulse/GitHubUpdateChecker.swift").read_text(encoding="utf-8")
+    for required in (
+        "https://api.github.com/repos/",
+        "/releases/latest",
+        "static let automaticInterval: TimeInterval = 24 * 60 * 60",
+        "application/vnd.github+json",
+        "guard !release.draft, !release.prerelease",
+    ):
+        assert required in update_checker, f"Missing GitHub update implementation: {required}"
+    app_model = (ROOT / "SkinPulse/AppModel.swift").read_text(encoding="utf-8")
+    assert "checkForUpdates(manual: Bool)" in app_model
+    assert "UserDefaults.standard" in app_model
+    assert (ROOT / "SkinPulseTests/UpdateCheckerTests.swift").is_file()
+    assert "Pricempire" in all_source
     assert (ROOT / "Shared/AppearanceSettings.swift").is_file()
     assert (ROOT / "CHANGELOG.md").is_file()
-    assert "1.01b" in (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "1.01 Stable" in (ROOT / "README.md").read_text(encoding="utf-8")
     assert "Проверенная целевая конфигурация" not in all_source
     assert not re.search(r"time:\s*\.short\b", all_source), "Use .shortened for Date.FormatStyle.TimeStyle"
     assert not re.search(r"Double\.random|Int\.random|arc4random", all_source), "Unexpected random values in production source"

@@ -40,4 +40,16 @@ final class ChartPeriodTests: XCTestCase {
         XCTAssertEqual(ChartPeriod.day.shortTitle, "24H")
         XCTAssertEqual(ChartPeriod.week.shortTitle, "7D")
     }
+
+    func testSelectionUsesNearestRealValuationPoint() {
+        let points = [
+            point(hoursAgo: 4, value: 10_000),
+            point(hoursAgo: 2, value: 12_500),
+            point(hoursAgo: 1, value: 11_000)
+        ]
+        let touchedDate = reference.addingTimeInterval(-(2 * 3_600 + 10 * 60))
+        let selected = ChartSelection.nearestPoint(to: touchedDate, in: points)
+        XCTAssertEqual(selected?.valueMinor, 12_500)
+        XCTAssertNil(ChartSelection.nearestPoint(to: touchedDate, in: []))
+    }
 }

@@ -11,6 +11,9 @@ enum ChartPeriod: String, CaseIterable, Identifiable, Sendable {
     var axisFormat: Date.FormatStyle {
         self == .day ? .dateTime.hour().minute() : .dateTime.day().month()
     }
+    var selectionDateFormat: Date.FormatStyle {
+        self == .day ? .dateTime.hour().minute() : .dateTime.day().month().hour().minute()
+    }
 
     func points(from history: [ValuationPoint], referenceDate: Date) -> [ValuationPoint] {
         let lowerBound = referenceDate.addingTimeInterval(-lookback)
@@ -20,29 +23,48 @@ enum ChartPeriod: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+enum ChartSelection {
+    static func nearestPoint(to date: Date, in points: [ValuationPoint]) -> ValuationPoint? {
+        points.min { first, second in
+            abs(first.date.timeIntervalSince(date)) < abs(second.date.timeIntervalSince(date))
+        }
+    }
+}
+
 struct PortfolioHistoryChart: View {
     let history: [ValuationPoint]
     let referenceDate: Date
     let period: ChartPeriod
     let color: Color
     let height: CGFloat
+    let interactive: Bool
+
+    @State private var selectedPoint: ValuationPoint?
 
     init(
         history: [ValuationPoint],
         referenceDate: Date,
         period: ChartPeriod,
         color: Color,
-        height: CGFloat = 220
+        height: CGFloat = 220,
+        interactive: Bool = false
     ) {
         self.history = history
         self.referenceDate = referenceDate
         self.period = period
         self.color = color
         self.height = height
+        self.interactive = interactive
     }
 
     private var points: [ValuationPoint] {
         period.points(from: history, referenceDate: referenceDate)
+    }
+
+    private var selection: ValuationPoint? {
+        guard interactive, let selectedPoint,
+              points.contains(where: { $0.id == selectedPoint.id }) else { return nil }
+        return selectedPoint
     }
 
     private var yDomain: ClosedRange<Double> {
@@ -55,6 +77,10 @@ struct PortfolioHistoryChart: View {
 
     private var rubleFormat: FloatingPointFormatStyle<Double> {
         .number.precision(.fractionLength(0))
+    }
+
+    private var selectedRubleFormat: FloatingPointFormatStyle<Double> {
+        .number.precision(.fractionLength(2))
     }
 
     var body: some View {
@@ -80,6 +106,18 @@ struct PortfolioHistoryChart: View {
                     .foregroundStyle(color)
                     .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.catmullRom)
+
+                    if let selection, selection.id == point.id {
+                        RuleMark(x: .value("Выбранное время", selection.date))
+                            .foregroundStyle(.blue.opacity(0.85))
+                            .lineStyle(StrokeStyle(lineWidth: 1.2, dash: [4, 3]))
+                        PointMark(
+                            x: .value("Выбранное время", selection.date),
+                            y: .value("Выбранная стоимость", Double(selection.valueMinor) / 100)
+                        )
+                        .symbolSize(130)
+                        .foregroundStyle(.white)
+                    }
                 }
                 .chartYScale(domain: yDomain)
                 .chartXAxis {
@@ -89,6 +127,17 @@ struct PortfolioHistoryChart: View {
                         AxisValueLabel(format: period.axisFormat)
                             .font(.caption2)
                             .foregroundStyle(.secondary)
+                    }
+                    if let selection {
+                        AxisMarks(values: [selection.date]) { _ in
+                            AxisValueLabel {
+                                Text(selection.date, format: period.selectionDateFormat)
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 3)
+                                    .background(.blue.opacity(0.82), in: Capsule())
+                            }
+                        }
                     }
                 }
                 .chartYAxis {
@@ -103,12 +152,43 @@ struct PortfolioHistoryChart: View {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                     }
+                    if let selection {
+                        AxisMarks(position: .leading, values: [Double(selection.valueMinor) / 100]) { _ in
+                            AxisValueLabel {
+                                Text("\((Double(selection.valueMinor) / 100).formatted(selectedRubleFormat)) ₽")
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 3)
+                                    .background(.blue.opacity(0.82), in: Capsule())
+                            }
+                        }
+                    }
                 }
                 .chartPlotStyle { plot in
                     plot
                         .background(Color.white.opacity(0.015))
                         .clipShape(Rectangle())
                 }
+                .chartOverlay { proxy in
+                    if interactive {
+                        GeometryReader { geometry in
+                            Rectangle()
+                                .fill(.clear)
+                                .contentShape(Rectangle())
+                                .gesture(
+                                    DragGesture(minimumDistance: 0)
+                                        .onChanged { gesture in
+                                            let plotFrame = geometry[proxy.plotFrame]
+                                            let x = gesture.location.x - plotFrame.origin.x
+                                            guard x >= 0, x <= plotFrame.width,
+                                                  let date: Date = proxy.value(atX: x) else { return }
+                                            selectedPoint = ChartSelection.nearestPoint(to: date, in: points)
+                                        }
+                                )
+                        }
+                    }
+                }
+                .accessibilityLabel(interactive ? "Интерактивный график. Коснитесь или проведите пальцем для выбора точки." : "График стоимости")
             } else {
                 VStack(spacing: 7) {
                     Image(systemName: "chart.xyaxis.line")
@@ -128,5 +208,6 @@ struct PortfolioHistoryChart: View {
         .frame(height: height)
         .clipped()
         .animation(.easeInOut(duration: 0.25), value: period)
+        .onChange(of: period) { _, _ in selectedPoint = nil }
     }
 }

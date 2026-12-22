@@ -60,8 +60,10 @@ struct SkinPulsePortfolioWidget: Widget {
         StaticConfiguration(kind: AppConfiguration.widgetKind, provider: PortfolioTimelineProvider()) { entry in
             PortfolioWidgetEntryView(entry: entry)
                 .environment(\.skinPulseLiquidGlass, entry.liquidGlassEnabled)
+                .environment(\.colorScheme, .dark)
                 .containerBackground(for: .widget) {
                     PremiumBackground(change: entry.cache?.change24H?.percentage, liquidGlassEnabled: entry.liquidGlassEnabled)
+                        .environment(\.colorScheme, .dark)
                 }
                 .widgetURL(entry.portfolio.map { URL(string: "skinpulse://portfolio/\($0.id.uuidString)") } ?? URL(string: "skinpulse://portfolio")!)
         }

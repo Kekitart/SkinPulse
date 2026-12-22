@@ -226,7 +226,7 @@ app_settings = {
     "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
     "CODE_SIGN_ENTITLEMENTS": "SkinPulse/SkinPulse.entitlements",
     "CODE_SIGN_STYLE": "Automatic",
-    "CURRENT_PROJECT_VERSION": "101",
+    "CURRENT_PROJECT_VERSION": "102",
     "ENABLE_PREVIEWS": "YES",
     "GENERATE_INFOPLIST_FILE": "NO",
     "INFOPLIST_FILE": "SkinPulse/Info.plist",
@@ -240,7 +240,7 @@ app_settings = {
 widget_settings = {
     "CODE_SIGN_ENTITLEMENTS": "SkinPulseWidget/SkinPulseWidget.entitlements",
     "CODE_SIGN_STYLE": "Automatic",
-    "CURRENT_PROJECT_VERSION": "101",
+    "CURRENT_PROJECT_VERSION": "102",
     "GENERATE_INFOPLIST_FILE": "NO",
     "INFOPLIST_FILE": "SkinPulseWidget/Info.plist",
     "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks"],

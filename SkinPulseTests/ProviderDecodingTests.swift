@@ -2,6 +2,10 @@ import XCTest
 @testable import SkinPulse
 
 final class ProviderDecodingTests: XCTestCase {
+    func testProviderDisplayNameUsesPricempireSpelling() {
+        XCTAssertEqual(ProviderKind.priceEmpire.displayName, "Pricempire")
+    }
+
     func testPriceEmpireSummaryUsesMinorUnitsAndNumericStrings() throws {
         let data = Data("""
         [{

@@ -45,8 +45,10 @@ struct SkinPulseGlassCard: ViewModifier {
         if liquidGlassEnabled {
             if #available(iOS 26.0, *) {
                 content
-                    .background(.ultraThinMaterial, in: shape)
-                    .glassEffect(.regular, in: shape)
+                    .glassEffect(
+                        .regular.tint(Color(hex: 0x101C2C).opacity(0.42)),
+                        in: shape
+                    )
                     .overlay(shape.stroke(.white.opacity(0.20), lineWidth: 0.7))
             } else {
                 content
@@ -143,7 +145,9 @@ struct PremiumBackground: View {
     var body: some View {
         ZStack {
             LinearGradient(
-                colors: [tone.deepColor, Color(hex: 0x080D16)],
+                colors: liquidGlassEnabled
+                    ? [tone.deepColor.opacity(0.78), Color(hex: 0x080D16).opacity(0.76)]
+                    : [tone.deepColor, Color(hex: 0x080D16)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -160,7 +164,7 @@ struct PremiumBackground: View {
             if liquidGlassEnabled {
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
                     .fill(.ultraThinMaterial)
-                    .opacity(0.38)
+                    .opacity(0.28)
             }
             RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .stroke(
@@ -173,7 +177,6 @@ struct PremiumBackground: View {
                 )
                 .padding(0.5)
         }
-        .skinPulseNativeGlass(enabled: liquidGlassEnabled)
     }
 }
 

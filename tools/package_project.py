@@ -7,7 +7,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT.parent / "SkinPulse-1.01b.zip"
+OUTPUT = ROOT.parent / "SkinPulse-1.01-stable.zip"
 EXCLUDED_PARTS = {".git", "__pycache__", "DerivedData", "build", "research"}
 EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".DS_Store"}
 
@@ -33,6 +33,7 @@ required = {
     "SkinPulse/CHANGELOG.md",
     "SkinPulse/Config.xcconfig",
     "SkinPulse/SkinPulse/SkinPulseApp.swift",
+    "SkinPulse/SkinPulse/GitHubUpdateChecker.swift",
     "SkinPulse/SkinPulseWidget/SkinPulseWidget.swift",
     "SkinPulse/Shared/RefreshCoordinator.swift",
     "SkinPulse/Shared/GrowthNotifications.swift",
@@ -40,6 +41,7 @@ required = {
     "SkinPulse/Shared/AppearanceSettings.swift",
     "SkinPulse/SkinPulseTests/GrowthNotificationTests.swift",
     "SkinPulse/SkinPulseTests/ChartPeriodTests.swift",
+    "SkinPulse/SkinPulseTests/UpdateCheckerTests.swift",
     "SkinPulse/SkinPulseTests/PerformanceCalculatorTests.swift",
     "SkinPulse/SkinPulse/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
     "SkinPulse/tools/validate_project.py",

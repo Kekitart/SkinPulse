@@ -7,7 +7,7 @@ enum ProviderKind: String, Codable, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
     var displayName: String {
         switch self {
-        case .priceEmpire: "PriceEmpire"
+        case .priceEmpire: "Pricempire"
         case .csFolder: "CSFolder"
         }
     }

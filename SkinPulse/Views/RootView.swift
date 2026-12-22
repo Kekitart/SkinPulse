@@ -70,6 +70,7 @@ struct RootView: View {
                 Button("OK", role: .cancel) { model.errorMessage = nil }
             } message: { Text(model.errorMessage ?? "") }
             .task { await model.refreshSelected(manual: false) }
+            .task { await model.checkForUpdates(manual: false) }
             .onOpenURL { model.select(url: $0) }
         }
         .environment(\.skinPulseLiquidGlass, model.liquidGlassEnabled)
@@ -107,7 +108,7 @@ struct RootView: View {
                 .foregroundStyle(Color(hex: 0x5DE4A8))
             Text("Добавьте первый портфель")
                 .font(.title2.bold())
-            Text("Подключите портфель PriceEmpire или CSFolder. SkinPulse не создаёт демонстрационные значения и показывает только реальные ответы API.")
+            Text("Подключите портфель Pricempire или CSFolder. SkinPulse не создаёт демонстрационные значения и показывает только реальные ответы API.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             Button("Добавить портфель") { showingAdd = true }

@@ -48,7 +48,7 @@ struct PortfolioEditView: View {
                 }
 
                 Section {
-                    SecureField(provider == .priceEmpire ? "PriceEmpire API key" : "CSFolder personal token", text: $credential)
+                    SecureField(provider == .priceEmpire ? "Pricempire API key" : "CSFolder personal token", text: $credential)
                         .textContentType(.password)
                     Text(credentialHelp)
                         .font(.caption)
